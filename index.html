@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>سنتك على تليفونك 2026 · Wrapped بالمصري</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;700;800;900&family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-accent="cyan">
+  <!-- Ambient dynamic background glow -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="grain"></div>
+  </div>
+
+  <!-- Desktop wrapper centers vertical story frame -->
+  <main class="shell">
+    <div class="story-frame" id="storyFrame" role="region" aria-label="ملخص استخدام تليفونك 2026">
+      <!-- Top chrome bar -->
+      <header class="top-bar">
+        <button class="icon-btn" id="prevTopBtn" title="الشريحة السابقة" aria-label="السابق">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+
+        <div class="brand-pill" id="brandPill">
+          <span class="wave" aria-hidden="true">
+            <i></i><i></i><i></i>
+          </span>
+          <span class="brand-text" id="brandText">device-wrapped-2026</span>
+        </div>
+
+        <div class="top-actions">
+          <button class="icon-btn" id="soundBtn" title="تشغيل/كتم المؤثرات" aria-label="الصوت">
+            <svg id="soundOffIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>
+            </svg>
+            <svg id="soundOnIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:none">
+              <path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+            </svg>
+          </button>
+          <button class="icon-btn" id="menuBtn" title="قائمة الشرائح" aria-label="قائمة الشرائح">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+              <circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Device pill badge (HUAWEI Y6s only) -->
+      <nav class="device-switcher" aria-label="الجهاز">
+        <span class="dev-btn active" style="cursor:default">📱 HUAWEI Y6s · 376 يوم</span>
+      </nav>
+
+      <!-- Slide viewport -->
+      <section class="slides-viewport" id="slidesViewport">
+        <!-- Slides rendered dynamically by app.js -->
+      </section>
+
+      <!-- Bottom controls -->
+      <footer class="bottom-bar">
+        <div class="bottom-actions">
+          <button class="nav-pill secondary" id="prevBtn" aria-label="الشريحة السابقة">السابق</button>
+          <button class="share-pill" id="actionPillBtn">نزّل صورة الاستوري</button>
+          <button class="nav-pill primary" id="nextBtn" aria-label="الشريحة التالية">
+            <span>اللي بعده</span>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>
+        </div>
+
+        <div class="progress-segments" id="progressSegments" role="tablist" aria-label="تقدّم العرض"></div>
+      </footer>
+
+      <!-- Slide overview drawer -->
+      <div class="drawer-backdrop" id="drawerBackdrop">
+        <div class="drawer-sheet" id="drawerSheet">
+          <div class="drawer-header">
+            <h3>اختار الشريحة اللي عايزها</h3>
+            <button class="icon-btn" id="closeDrawerBtn" aria-label="إغلاق">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6L6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+          <div class="drawer-grid" id="drawerGrid"></div>
+        </div>
+      </div>
+
+      <!-- Toast notification -->
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </div>
+  </main>
+
+  <!-- Hidden canvas for 1080x1920 story export -->
+  <canvas id="posterCanvas" width="1080" height="1920" style="display:none"></canvas>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
