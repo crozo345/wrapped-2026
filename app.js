@@ -6,6 +6,7 @@
 
 (() => {
   const RAW = window.DEVICES_DATA;
+  const PC = window.PC_DATA;
 
   // Friendly Arabic/English app labels + categories + emojis
   const APP_META = {
@@ -719,6 +720,88 @@
             el.style.width = el.dataset.w + "%";
           });
         }, 120);
+      }
+    },
+    {
+      id: "pc-uptime",
+      label: "فضيحة الكمبيوتر",
+      icon: "💻",
+      accent: "cyan",
+      brand: "pc-uptime-2026",
+      render() {
+        const maxH = Math.max(...PC.monthly.map(m => m.hours));
+        const totalDays = PC.totalOnHours / 24;
+        return `
+          <div class="slide-content" style="gap:11px">
+            <span class="eyebrow">💻 الكمبيوتر (آخر 5.5 شهور فقط!)</span>
+            <div class="kicker">الجهاز ده فضل شغّال...</div>
+            <div class="hero-number" data-count="${Math.round(PC.totalOnHours)}">0</div>
+            <div class="hero-unit">ساعة (${fmtDec(totalDays, 1)} يوم كامل!)</div>
+            <div class="month-chart">
+              ${PC.monthly.map(m => `
+                <div class="m-col ${m.hours === maxH ? "peak" : ""}">
+                  <span class="m-val">${Math.round(m.hours)}</span>
+                  <div class="m-bar" data-h="${Math.max(10, Math.round((m.hours / maxH) * 90))}"></div>
+                  <span class="m-lbl">${m.label}</span>
+                </div>
+              `).join("")}
+            </div>
+            <p class="context-line" style="font-size:12.5px">
+              متوسط <strong>${PC.avgSessionHours} ساعة</strong> في الجلسة عبر <strong>${PC.cleanSessions} جلسة</strong> تشغيل (ذروة أغسطس: <span class="accent-text">707 ساعة</span> — يعني كان شغال تقريبًا 24/7!).<br/>
+              <span style="font-size:11px;opacity:.8">*ملاحظة: دي ساعات تشغيل الويندوز نفسه مش كلها قعدة متواصلة.</span>
+            </p>
+          </div>
+        `;
+      },
+      mount(root) {
+        animateCount(root.querySelector("[data-count]"), Math.round(PC.totalOnHours), 0, "", "", 950);
+        setTimeout(() => {
+          root.querySelectorAll(".m-bar").forEach((el, i) => {
+            setTimeout(() => { el.style.height = el.dataset.h + "px"; }, i * 80);
+          });
+        }, 120);
+      }
+    },
+    {
+      id: "pc-browser",
+      label: "المتصفح واليوتيوب ع الـ PC",
+      icon: "🌐",
+      accent: "pink",
+      brand: "pc-browser-stats",
+      render() {
+        const totalVids = PC.ytWatch + PC.ytShorts + PC.igReels + PC.ttVideos;
+        return `
+          <div class="slide-content" style="gap:10px">
+            <span class="eyebrow">Chrome + Brave (آخر 3 شهور بس!)</span>
+            <h2 class="sub-title" style="font-size:21px">تصفحت <span class="accent-text">${fmtInt(PC.totalBrowseHours)} ساعة</span> فعلية!</h2>
+            <div class="mini-stats-row">
+              <div class="mini-stat">
+                <div class="val" style="color:var(--cyan)">${fmtInt(PC.totalVisits)}</div>
+                <div class="lbl">زيارة</div>
+              </div>
+              <div class="mini-stat">
+                <div class="val" style="color:var(--pink)">${fmtInt(totalVids)}</div>
+                <div class="lbl">مقطع فيديو</div>
+              </div>
+              <div class="mini-stat">
+                <div class="val" style="color:var(--emerald)">${fmtDec(PC.totalBrowseHours / 24, 1)} يوم</div>
+                <div class="lbl">تصفح نشط</div>
+              </div>
+            </div>
+            <div class="site-chips">
+              ${PC.topSites.map(st => `
+                <div class="site-chip">
+                  <span class="site-left"><span>${st.ico}</span><span>${st.name}</span></span>
+                  <span class="site-visits">${fmtInt(st.visits)}</span>
+                </div>
+              `).join("")}
+            </div>
+            <p class="context-line" style="font-size:11.5px">
+              منهم <strong>${PC.ytWatch} فيديو يوتيوب</strong> + <strong>${PC.ytShorts} Shorts</strong> + <strong>${PC.igReels} Reel</strong>.<br/>
+              وأحدث استخدام للتطبيقات: ${PC.desktopApps.map(a => `<strong>${a.name}</strong> (${a.hours}س)`).join(" · ")}.
+            </p>
+          </div>
+        `;
       }
     },
     {
@@ -1456,7 +1539,7 @@
                 `).join("")}
               </div>
               <div class="poster-foot">
-                في الوقت ده كنت هتخلّص ${fmtInt(s.totalHours / 6)} كتاب أو تختم القرآن ${fmtInt(s.totalHours / 12)} مرة!
+                📱 الموبايل: ${fmtInt(s.totalHours)}س · 💻 الكمبيوتر: ${fmtInt(PC.totalBrowseHours)}س تصفح نشط (${fmtInt(PC.totalOnHours)}س شغّال!)
               </div>
             </div>
             <div style="display:flex;gap:8px;width:100%">
