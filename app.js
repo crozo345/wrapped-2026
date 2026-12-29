@@ -109,14 +109,12 @@
     return { name: prettyPkgName(pkg), emoji, cat };
   }
 
-  function computeStats() {
+  function computeStats(mode = "active") {
     const hApps = RAW.huawei.apps.filter(a => a.pkg !== RAW.huawei.launcherPkg);
     const hLauncher = RAW.huawei.apps.find(a => a.pkg === RAW.huawei.launcherPkg) || { seconds: 0, launches: 0 };
 
     const list = hApps.map(a => ({ ...a, device: "HUAWEI Y6s" }));
     const days = RAW.huawei.days;
-    const label = "HUAWEI Y6s";
-    const periodLabel = "18 ديسمبر 2025 ← 29 ديسمبر 2026 (376 يوم)";
     const launcherSec = hLauncher.seconds;
     const launcherLaunches = hLauncher.launches;
 
@@ -125,18 +123,40 @@
       return { ...a, ...m };
     }).sort((a, b) => b.seconds - a.seconds);
 
-    const totalSec = apps.reduce((s, a) => s + a.seconds, 0);
+    const mobileSec = apps.reduce((s, a) => s + a.seconds, 0);
+    const mobileHours = mobileSec / 3600;
+    const pcBrowseSec = Math.round(PC.totalBrowseHours * 3600);
+    const pcOnSec = Math.round(PC.totalOnHours * 3600);
+
+    let extraSec = 0;
+    let label = "HUAWEI Y6s";
+    let modeNote = "إحصائيات الموبايل بس (376 يوم)";
+    let periodLabel = "18 ديسمبر 2025 ← 29 ديسمبر 2026 (376 يوم)";
+    if (mode === "active") {
+      extraSec = pcBrowseSec;
+      label = "الموبايل + تصفح PC";
+      modeNote = "الموبايل (376 يوم) + التصفح النشط على Chrome وBrave (آخر 3 شهور)";
+    } else if (mode === "full") {
+      extraSec = pcOnSec;
+      label = "الموبايل + تشغيل PC كله";
+      modeNote = "الموبايل (376 يوم) + كل ساعات تشغيل الويندوز (آخر 5.5 شهور — بيشمل الخمول)";
+    }
+
+    const totalSec = mobileSec + extraSec;
     const totalHours = totalSec / 3600;
     const totalMinutes = totalSec / 60;
     const totalDays = totalSec / 86400;
     const totalLaunches = apps.reduce((s, a) => s + a.launches, 0);
 
-    // Category totals
+    // Category totals (mobile apps + PC browsing bucket if active/full)
     const catMap = {};
     Object.keys(CATEGORIES).forEach(k => catMap[k] = 0);
     apps.forEach(a => {
       catMap[a.cat] = (catMap[a.cat] || 0) + a.seconds;
     });
+    if (extraSec > 0) {
+      catMap.browser = (catMap.browser || 0) + extraSec;
+    }
     const catList = Object.entries(catMap)
       .filter(([, sec]) => sec > 0)
       .map(([key, sec]) => ({
@@ -163,7 +183,8 @@
     const thumbKm = (shortClipsEst * 0.09) / 1000; // ~9 cm swipe per clip
 
     return {
-      mode: "huawei", label, periodLabel, days, apps,
+      mode, label, modeNote, periodLabel, days, apps,
+      mobileSec, mobileHours, extraSec,
       totalSec, totalHours, totalMinutes, totalDays,
       totalLaunches, launcherSec, launcherLaunches,
       dailyAvgHours: totalHours / days,
@@ -216,6 +237,7 @@
   }
 
   // State
+  let calcMode = "active"; // "active" | "mobile" | "full"
   let currentSlide = 0;
   let reclaimPct = 50;
   let landmarkIdx = 0;
@@ -228,7 +250,7 @@
   let langViewMode = "single"; // "single" | "combos"
   let selectedFreeIdx = 0;
   let freeViewMode = "single"; // "single" | "combos"
-  let stats = computeStats();
+  let stats = computeStats(calcMode);
 
   const COMBO_OPTIONS = [
     { id: "py", emoji: "🐍", title: "Python للشغل", hrs: 150 },
@@ -321,11 +343,12 @@
               سنتك على <span class="accent-text">${s.label}</span><br/>طلعت الفضايح كلها 😅
             </h1>
             <p class="context-line">
-              دي أرقام <strong>حقيقية 100%</strong> مسحوبة من تليفونك <strong>HUAWEI Y6s</strong> مباشرة.<br/>
-              من <span class="accent-text">${s.periodLabel}</span>
+              دي أرقام <strong>حقيقية 100%</strong> مسحوبة من تليفونك والكمبيوتر مباشرة.<br/>
+              <span class="accent-text">${s.modeNote}</span>
             </p>
             <div class="device-chips">
-              <div class="device-chip"><strong>HUAWEI Y6s (JAT-L29)</strong>${s.apps.length} تطبيق · ${s.days} يوم</div>
+              <div class="device-chip"><strong>📱 HUAWEI Y6s</strong>${fmtInt(s.mobileHours)} ساعة · ${s.apps.length} تطبيق</div>
+              ${s.mode !== "mobile" ? `<div class="device-chip"><strong>💻 الكمبيوتر</strong>${s.mode === "active" ? `${fmtInt(PC.totalBrowseHours)}س تصفح نشط` : `${fmtInt(PC.totalOnHours)}س تشغيل`}</div>` : ""}
             </div>
             <button class="cta-white" id="startBtn">
               يلا بينا نشوف
@@ -357,7 +380,11 @@
             <p class="context-line">
               يعني <strong>${fmtInt(s.totalMinutes)} دقيقة</strong> — وده يعمل<br/>
               <span class="accent-text" style="font-size:18px;">${fmtDec(s.totalDays, 1)} يوم كامل</span> متواصل من غير نوم!<br/>
-              يعني حوالي <strong>${fmtDec(s.dailyAvgHours, 1)} ساعة كل يوم</strong> (وده من غير الشاشة الرئيسية).
+              ${s.mode === "active"
+                ? `📱 <strong>${fmtInt(s.mobileHours)}س</strong> موبايل + 💻 <strong>${fmtInt(PC.totalBrowseHours)}س</strong> تصفح نشط على الكمبيوتر!`
+                : s.mode === "full"
+                  ? `📱 <strong>${fmtInt(s.mobileHours)}س</strong> موبايل + 💻 <strong>${fmtInt(PC.totalOnHours)}س</strong> تشغيل ويندوز كله!`
+                  : `يعني حوالي <strong>${fmtDec(s.dailyAvgHours, 1)} ساعة كل يوم</strong> (بدون الشاشة الرئيسية).`}
             </p>
           </div>
         `;
@@ -477,7 +504,7 @@
               </div>
             </div>
             <p class="context-line">
-              دول لوحدهم واخدين <span class="accent-text">${fmtDec(vidPct, 1)}%</span> من وقتك كله على ${s.label}!
+              دول لوحدهم واخدين <span class="accent-text">${fmtDec(vidPct, 1)}%</span> من إجمالي الحسبة الحالية (${fmtInt(s.totalHours)} ساعة)!
             </p>
           </div>
         `;
@@ -499,7 +526,7 @@
       brand: "top-app-2026",
       render(s) {
         const top = s.apps[0];
-        const share = s.totalSec ? (top.seconds / s.totalSec) * 100 : 0;
+        const share = s.mobileSec ? (top.seconds / s.mobileSec) * 100 : 0;
         return `
           <div class="stickers-layer">
             <span class="sticker lg" style="top:13%;left:9%;--r:-16deg;">👑</span>
@@ -553,7 +580,7 @@
               `).join("")}
             </div>
             <p class="context-line" style="font-size:12.5px">
-              الـ 5 دول لوحدهم واخدين <span class="accent-text">${fmtDec((top5.reduce((x,a)=>x+a.seconds,0)/s.totalSec)*100, 1)}%</span> من كل استخدامك!
+              الـ 5 تطبيقات دول لوحدهم واخدين <span class="accent-text">${fmtDec((top5.reduce((x,a)=>x+a.seconds,0)/s.mobileSec)*100, 1)}%</span> من وقت الموبايل!
             </p>
           </div>
         `;
@@ -910,22 +937,22 @@
                 <div class="spotlight-body" id="codeSpotB">${sel.path}</div>
               </div>
             ` : `
-              <div class="combo-pack-list">
-                ${codeCombos.map(c => `
-                  <div class="pack-card">
-                    <div class="pack-head">
-                      <span class="pack-title">${c.title}</span>
-                      <span class="pack-count">${c.count}</span>
-                    </div>
-                    <div class="pack-bar">
-                      ${c.pills.map(p => `<span style="width:${p.w}%;background:${p.c}"></span>`).join("")}
-                    </div>
-                    <div class="pack-pills">
-                      ${c.pills.map(p => `<span class="pack-pill">${p.flag} ${p.name} <b>${p.lvl}</b></span>`).join("")}
-                    </div>
+            <div class="combo-pack-list">
+              ${codeCombos.map(c => `
+                <div class="pack-card">
+                  <div class="pack-head">
+                    <span class="pack-title">${c.title}</span>
+                    <span class="pack-count">${c.count}</span>
                   </div>
-                `).join("")}
-              </div>
+                  <div class="pack-bar">
+                    ${c.pills.map(p => `<span style="width:${p.w}%;background:${p.c}"></span>`).join("")}
+                  </div>
+                  <div class="pack-pills">
+                    ${c.pills.map(p => `<span class="pack-pill">${p.flag} ${p.name} <b>${fmtInt(h * p.w / 100)}س</b></span>`).join("")}
+                  </div>
+                </div>
+              `).join("")}
+            </div>
               <div class="spotlight-strip">
                 <div class="spotlight-title">💡 الخلاصة بالبرمجة:</div>
                 <div class="spotlight-body">في <strong>${fmtInt(h)} ساعة</strong> تقدر تبقى <strong>Senior</strong> في لغة واحدة، أو تطلع بـ <strong>3–5 مهارات كاملة</strong> تعمل بيهم مواقع وتطبيقات وAI!</div>
@@ -1054,7 +1081,7 @@
                       ${c.pills.map(p => `<span style="width:${p.w}%;background:${p.c}"></span>`).join("")}
                     </div>
                     <div class="pack-pills">
-                      ${c.pills.map(p => `<span class="pack-pill">${p.flag} ${p.name} <b>${p.lvl}</b></span>`).join("")}
+                      ${c.pills.map(p => `<span class="pack-pill">${p.flag} ${p.name} <b>${fmtInt(h * p.w / 100)}س</b></span>`).join("")}
                     </div>
                   </div>
                 `).join("")}
@@ -1213,7 +1240,7 @@
                       ${c.pills.map(p => `<span style="width:${p.w}%;background:${p.c}"></span>`).join("")}
                     </div>
                     <div class="pack-pills">
-                      ${c.pills.map(p => `<span class="pack-pill">${p.flag} ${p.name} <b>${p.lvl}</b></span>`).join("")}
+                      ${c.pills.map(p => `<span class="pack-pill">${p.flag} ${p.name} <b>${fmtInt(h * p.w / 100)}س</b></span>`).join("")}
                     </div>
                   </div>
                 `).join("")}
@@ -1322,7 +1349,7 @@
         const msg = over
           ? `عدّيت الميزانية بـ ${fmtInt(used - budget)} ساعة — شيل حاجة أو سيب الريلز بدري 😂`
           : used === 0
-            ? "اختار الحاجات اللي نفسك تعملها في الـ 1,300 ساعة!"
+            ? `اختار الحاجات اللي نفسك تعملها في الـ ${fmtInt(budget)} ساعة!`
             : `فاضلك ${fmtInt(budget - used)} ساعة كمان فاضيين — لسه معاك براح! 🔥`;
         return `
           <div class="slide-content" style="gap:9px">
@@ -1367,7 +1394,7 @@
           root.querySelector("#comboMsg").textContent = over
             ? `عدّيت الميزانية بـ ${fmtInt(used - budget)} ساعة — شيل حاجة أو سيب الريلز بدري 😂`
             : used === 0
-              ? "اختار الحاجات اللي نفسك تعملها في الـ 1,300 ساعة!"
+              ? `اختار الحاجات اللي نفسك تعملها في الـ ${fmtInt(budget)} ساعة!`
               : `فاضلك ${fmtInt(budget - used)} ساعة كمان فاضيين — لسه معاك براح! 🔥`;
         };
         root.querySelectorAll(".combo-chip").forEach(btn => {
@@ -1763,9 +1790,21 @@
 
   menuBtn.addEventListener("click", openDrawer);
   closeDrawerBtn.addEventListener("click", closeDrawer);
-    drawerBackdrop.addEventListener("click", e => {
-      if (e.target === drawerBackdrop) closeDrawer();
+  drawerBackdrop.addEventListener("click", e => {
+    if (e.target === drawerBackdrop) closeDrawer();
+  });
+
+  // Calculation mode switcher (Mobile + PC Active / Mobile only / Mobile + Full PC Uptime)
+  document.querySelectorAll("[data-calc]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      calcMode = btn.dataset.calc;
+      document.querySelectorAll("[data-calc]").forEach(b => b.classList.toggle("active", b === btn));
+      stats = computeStats(calcMode);
+      playTone(580, 0.08);
+      renderCurrent();
+      showToast(`${stats.label}: ${fmtInt(stats.totalHours)} ساعة (${fmtDec(stats.totalDays, 1)} يوم)`);
     });
+  });
 
   // Keyboard navigation (RTL: ArrowLeft = Next, ArrowRight = Prev)
   window.addEventListener("keydown", e => {
